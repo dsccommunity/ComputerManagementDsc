@@ -26,10 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `UserAccountControl`
   - Tests remove parameter type on `Assert-BoundParameter` mocks.
 - SmbServerConfiguration
-  - Fixed `Set-TargetResource` failing on Windows Server 2025 because
-    `AutoDisconnectTimeout` is an ambiguous parameter name there; the value is
-    now passed as `AutoDisconnectTimeoutInMinutesV1` when `Set-SmbServerConfiguration`
-    has that parameter. Fixes [Issue #453](https://github.com/dsccommunity/ComputerManagementDsc/issues/453).
+  - Fixed setting `AutoDisconnectTimeout` on Windows Server 2025, where the
+    name is ambiguous for `Set-SmbServerConfiguration`. When the old parameter
+    or property does not exist, the value is written and read as
+    `AutoDisconnectTimeoutInMinutesV1`.
+    Fixes [Issue #453](https://github.com/dsccommunity/ComputerManagementDsc/issues/453).
 
 ## [10.0.0] - 2025-01-25
 
