@@ -46,6 +46,19 @@ function Get-TargetResource
         $smbReturn.Add($smbServerSetting, $smbServer.$smbServerSetting)
     }
 
+    <#
+        Windows Server 2025 replaced AutoDisconnectTimeout with
+        AutoDisconnectTimeoutInMinutesV1 and AutoDisconnectTimeoutInSecondsV2.
+        Read the value in minutes when the old property is not returned, so
+        the current state matches what Set-TargetResource writes.
+    #>
+    if ($null -ne $smbServer -and
+        $null -eq $smbServer.PSObject.Properties['AutoDisconnectTimeout'] -and
+        $null -ne $smbServer.PSObject.Properties['AutoDisconnectTimeoutInMinutesV1'])
+    {
+        $smbReturn['AutoDisconnectTimeout'] = $smbServer.AutoDisconnectTimeoutInMinutesV1
+    }
+
     return $smbReturn
 }
 
@@ -363,6 +376,27 @@ function Set-TargetResource
 
     $null = $PSBoundParameters.Remove('IsSingleInstance')
     $null = $PSBoundParameters.Add('Confirm', $false)
+
+    <#
+        Windows Server 2025 replaced the parameter AutoDisconnectTimeout of
+        Set-SmbServerConfiguration with AutoDisconnectTimeoutInMinutesV1 and
+        AutoDisconnectTimeoutInSecondsV2, so the name AutoDisconnectTimeout is
+        ambiguous there. The old parameter was in minutes, so pass the value
+        as AutoDisconnectTimeoutInMinutesV1 when the cmdlet has that parameter
+        and not the old one.
+    #>
+    if ($PSBoundParameters.ContainsKey('AutoDisconnectTimeout'))
+    {
+        $setSmbServerConfigurationCommand = Get-Command -Name 'Set-SmbServerConfiguration' -ErrorAction 'SilentlyContinue'
+
+        if ($setSmbServerConfigurationCommand -and
+            -not $setSmbServerConfigurationCommand.Parameters.ContainsKey('AutoDisconnectTimeout') -and
+            $setSmbServerConfigurationCommand.Parameters.ContainsKey('AutoDisconnectTimeoutInMinutesV1'))
+        {
+            $null = $PSBoundParameters.Remove('AutoDisconnectTimeout')
+            $null = $PSBoundParameters.Add('AutoDisconnectTimeoutInMinutesV1', $AutoDisconnectTimeout)
+        }
+    }
 
     Write-Verbose -Message ($script:localizedData.UpdatingProperties)
 

@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Fix Get-ComputerDomain function to retrieve the computer NETBIOS domain name instead of the user.
 - `UserAccountControl`
   - Tests remove parameter type on `Assert-BoundParameter` mocks.
+- SmbServerConfiguration
+  - Fixed setting `AutoDisconnectTimeout` on Windows Server 2025, where the
+    name is ambiguous for `Set-SmbServerConfiguration`. When the old parameter
+    or property does not exist, the value is written and read as
+    `AutoDisconnectTimeoutInMinutesV1`.
+    Fixes [Issue #453](https://github.com/dsccommunity/ComputerManagementDsc/issues/453).
 
 ## [10.0.0] - 2025-01-25
 
