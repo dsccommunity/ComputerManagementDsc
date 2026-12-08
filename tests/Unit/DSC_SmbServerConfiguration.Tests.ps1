@@ -703,4 +703,120 @@ Describe 'DSC_SmbServerConfiguration\Set-TargetResource' -Tag 'Set' {
             Should -Invoke -CommandName Set-SmbServerConfiguration -Times 1 -Scope It
         }
     }
+
+    Context 'When Set-SmbServerConfiguration has the parameter AutoDisconnectTimeout' {
+        BeforeAll {
+            <#
+                Stub with the parameters of Windows Server 2022 and earlier, so the
+                test does not depend on the operating system it runs on.
+            #>
+            InModuleScope -ScriptBlock {
+                function script:Set-SmbServerConfiguration
+                {
+                    param
+                    (
+                        [Parameter()]
+                        [System.UInt32]
+                        $AutoDisconnectTimeout,
+
+                        [Parameter()]
+                        [System.Boolean]
+                        $EnableSMB1Protocol,
+
+                        [Parameter()]
+                        [System.Management.Automation.SwitchParameter]
+                        $Confirm
+                    )
+                }
+            }
+
+            Mock -CommandName Set-SmbServerConfiguration
+        }
+
+        AfterAll {
+            InModuleScope -ScriptBlock {
+                Remove-Item -Path 'function:script:Set-SmbServerConfiguration' -Force
+            }
+        }
+
+        It 'Should call Set-SmbServerConfiguration with the parameter AutoDisconnectTimeout' {
+            InModuleScope -ScriptBlock {
+                Set-StrictMode -Version 1.0
+
+                $null = Set-TargetResource -IsSingleInstance 'Yes' -AutoDisconnectTimeout 30 -EnableSMB1Protocol $false
+            }
+
+            Should -Invoke -CommandName Set-SmbServerConfiguration -ParameterFilter {
+                $AutoDisconnectTimeout -eq 30 -and $EnableSMB1Protocol -eq $false
+            } -Exactly -Times 1 -Scope It
+        }
+    }
+
+    Context 'When Set-SmbServerConfiguration has the parameters AutoDisconnectTimeoutInMinutesV1 and AutoDisconnectTimeoutInSecondsV2' {
+        BeforeAll {
+            <#
+                Stub with the parameters of Windows Server 2025, where the name
+                AutoDisconnectTimeout is ambiguous between the two parameters.
+            #>
+            InModuleScope -ScriptBlock {
+                function script:Set-SmbServerConfiguration
+                {
+                    param
+                    (
+                        [Parameter()]
+                        [System.UInt32]
+                        $AutoDisconnectTimeoutInMinutesV1,
+
+                        [Parameter()]
+                        [System.UInt32]
+                        $AutoDisconnectTimeoutInSecondsV2,
+
+                        [Parameter()]
+                        [System.Boolean]
+                        $EnableSMB1Protocol,
+
+                        [Parameter()]
+                        [System.Management.Automation.SwitchParameter]
+                        $Confirm
+                    )
+                }
+            }
+
+            Mock -CommandName Set-SmbServerConfiguration
+        }
+
+        AfterAll {
+            InModuleScope -ScriptBlock {
+                Remove-Item -Path 'function:script:Set-SmbServerConfiguration' -Force
+            }
+        }
+
+        It 'Should call Set-SmbServerConfiguration with the parameter AutoDisconnectTimeoutInMinutesV1' {
+            InModuleScope -ScriptBlock {
+                Set-StrictMode -Version 1.0
+
+                $null = Set-TargetResource -IsSingleInstance 'Yes' -AutoDisconnectTimeout 30 -EnableSMB1Protocol $false
+            }
+
+            Should -Invoke -CommandName Set-SmbServerConfiguration -ParameterFilter {
+                $AutoDisconnectTimeoutInMinutesV1 -eq 30 -and
+                -not $PSBoundParameters.ContainsKey('AutoDisconnectTimeoutInSecondsV2') -and
+                $EnableSMB1Protocol -eq $false
+            } -Exactly -Times 1 -Scope It
+        }
+
+        It 'Should not pass an auto disconnect time-out when AutoDisconnectTimeout is not set' {
+            InModuleScope -ScriptBlock {
+                Set-StrictMode -Version 1.0
+
+                $null = Set-TargetResource -IsSingleInstance 'Yes' -EnableSMB1Protocol $true
+            }
+
+            Should -Invoke -CommandName Set-SmbServerConfiguration -ParameterFilter {
+                -not $PSBoundParameters.ContainsKey('AutoDisconnectTimeoutInMinutesV1') -and
+                -not $PSBoundParameters.ContainsKey('AutoDisconnectTimeoutInSecondsV2') -and
+                $EnableSMB1Protocol -eq $true
+            } -Exactly -Times 1 -Scope It
+        }
+    }
 }

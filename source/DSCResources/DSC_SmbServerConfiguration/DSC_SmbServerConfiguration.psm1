@@ -364,6 +364,25 @@ function Set-TargetResource
     $null = $PSBoundParameters.Remove('IsSingleInstance')
     $null = $PSBoundParameters.Add('Confirm', $false)
 
+    <#
+        Windows Server 2025 replaced the parameter AutoDisconnectTimeout of
+        Set-SmbServerConfiguration with AutoDisconnectTimeoutInMinutesV1 and
+        AutoDisconnectTimeoutInSecondsV2, so the name AutoDisconnectTimeout is
+        ambiguous there. The property is in minutes, so pass it as
+        AutoDisconnectTimeoutInMinutesV1 when the cmdlet has that parameter.
+    #>
+    if ($PSBoundParameters.ContainsKey('AutoDisconnectTimeout'))
+    {
+        $setSmbServerConfigurationParameters = (Get-Command -Name 'Set-SmbServerConfiguration').Parameters
+
+        if (-not $setSmbServerConfigurationParameters.ContainsKey('AutoDisconnectTimeout') -and
+            $setSmbServerConfigurationParameters.ContainsKey('AutoDisconnectTimeoutInMinutesV1'))
+        {
+            $null = $PSBoundParameters.Remove('AutoDisconnectTimeout')
+            $null = $PSBoundParameters.Add('AutoDisconnectTimeoutInMinutesV1', $AutoDisconnectTimeout)
+        }
+    }
+
     Write-Verbose -Message ($script:localizedData.UpdatingProperties)
 
     Set-SmbServerConfiguration @PSBoundParameters
